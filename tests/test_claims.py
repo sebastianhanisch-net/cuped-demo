@@ -76,10 +76,22 @@ def test_the_trap_covariate_after_assignment(sites):
     assert pct(good["cuped"]["mean"]) == pytest.approx(3.28, abs=0.08)
 
 
-def test_false_alarm_rates_without_effect(sites):
-    ok = E.summarize(sites, "sehr_verschieden", 1.0, 50, 4, "vorab", reps=4000)
-    assert pct(ok["raw"]["reject"]) == pytest.approx(4.3, abs=1.2)
-    assert pct(ok["cuped"]["reject"]) == pytest.approx(5.6, abs=1.2)
+def test_false_alarm_rate_and_coverage_without_effect_on_many_experiments(sites):
+    big = E.summarize(sites, "sehr_verschieden", 1.0, 50, 4, "vorab", reps=100_000)
+    for name in ("raw", "cuped"):
+        assert pct(big[name]["reject"]) == pytest.approx(4.9, abs=0.25), name
+        assert pct(big[name]["coverage"]) == pytest.approx(95.1, abs=0.25), name
+
+
+def test_estimate_is_pulled_towards_zero_at_small_n(sites):
+    for pop in ("gleich", "sehr_verschieden"):
+        small = E.summarize(sites, pop, 1.8, 10, 4, "vorab", reps=100_000)
+        assert -0.35 < pct(small["cuped"]["bias"]) < -0.2, pop            # README: bei 10 bis etwa 0,3 Punkte zur Null hin
+        many = E.summarize(sites, pop, 1.8, 50, 4, "vorab", reps=100_000)
+        assert abs(pct(many["cuped"]["bias"])) < 0.1, pop                  # README: bei 50 unter 0,1 Punkte
+
+
+def test_false_alarm_rate_of_the_trap(sites):
     trap = E.summarize(sites, "sehr_verschieden", 1.0, 50, 4, "gleichzeitig", reps=4000)
     assert pct(trap["cuped"]["reject"]) == pytest.approx(5.0, abs=1.2)
 
@@ -88,12 +100,6 @@ def test_default_seed_tips_the_result_over_the_threshold(sites):
     one = E.run_one(sites, {"pop": "verschieden", "z": 1.2, "n": 50, "l": 4, "mode": "vorab", "seed": 16})
     assert one["raw"]["p"] == pytest.approx(0.053, abs=0.002)
     assert one["cuped"]["p"] == pytest.approx(0.046, abs=0.002)
-
-
-def test_coverage_without_effect_on_the_vehicle(sites):
-    s = E.summarize(sites, "sehr_verschieden", 1.0, 50, 4, "vorab", reps=4000)
-    assert pct(s["raw"]["coverage"]) == pytest.approx(95.7, abs=1.2)
-    assert pct(s["cuped"]["coverage"]) == pytest.approx(94.4, abs=1.2)
 
 
 def test_verschieden_power_difference_is_small(sites):

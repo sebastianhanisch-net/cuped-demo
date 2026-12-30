@@ -28,6 +28,21 @@ def test_cuped_difference_equals_ols_arm_coefficient():
         assert (yb - theta * xb).mean() - (ya - theta * xa).mean() == pytest.approx(coef[1], abs=1e-10)
 
 
+def test_app_estimator_with_pooled_theta_equals_the_regression_shrunk_by_the_arm_imbalance():
+    """Der Schätzer der App (theta über beide Arme): Differenz = Arm-Koeffizient · S / (S + n/2 · Δx²), S = Quadratsumme von x innerhalb der Arme."""
+    rng = np.random.default_rng(13)
+    for n in (10, 50):
+        for _ in range(20):
+            x = rng.normal(0, 1, 2 * n)
+            arm = np.r_[np.zeros(n), np.ones(n)]
+            y = 1.1 * x - 0.4 * arm + rng.normal(0, 0.7, 2 * n)
+            coef = np.linalg.lstsq(np.column_stack([np.ones(2 * n), arm, x]), y, rcond=None)[0]
+            xa, xb = x[:n], x[n:]
+            s_in = ((xa - xa.mean()) ** 2).sum() + ((xb - xb.mean()) ** 2).sum()
+            res = E.analyze(y[None, :n], y[None, n:], xa[None, :], xb[None, :])
+            assert float(res["cuped"]["diff"][0]) == pytest.approx(coef[1] * s_in / (s_in + n / 2 * (xb.mean() - xa.mean()) ** 2), abs=1e-10)
+
+
 def test_variance_ratio_equals_one_minus_rho_squared():
     rng = np.random.default_rng(12)
     for rho in (0.3, 0.6, 0.85):

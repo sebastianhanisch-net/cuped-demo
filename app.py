@@ -51,8 +51,9 @@ st.markdown(
     """
 Im A/B-Test sind die Standort-Fenster das Rauschen: zwei Standorte unterscheiden sich im Servicegrad schon **vor** dem
 Experiment, und dieser Unterschied verdeckt die Wirkung der Regel. **CUPED** (kontrolliertes Experiment mit Daten aus der Zeit
-davor) zieht den Teil des Ergebnisses ab, den man aus dem Servicegrad **vor dem Experiment** voraussagen kann. Die Schätzung
-bleibt unverzerrt, die Streuung sinkt, und man braucht weniger Standorte oder weniger Zeit. Die Demo misst, **wann das
+davor) zieht den Teil des Ergebnisses ab, den man aus dem Servicegrad **vor dem Experiment** voraussagen kann. Unterscheiden sich die Standorte
+dauerhaft, sinkt die Streuung (die Schätzung bleibt bei genügend Standorten praktisch unverzerrt) und man braucht weniger
+Standorte. Die Demo misst, **wann das
 wirklich hilft**, wie viel es bringt und woran es scheitert.
 """
 )
@@ -69,8 +70,9 @@ with st.expander("So funktioniert CUPED", expanded=True):
         """
 - **Kovariate:** das Mittel des Servicegrads eines Standorts in L Fenstern **vor** der Zuteilung (unter Regel A).
 - **Anpassung:** Ergebnis − θ · (Kovariate − Mittel aller Kovariaten), mit θ = Kovarianz / Varianz der Kovariate. Weil die
-  Kovariate vor der Zuteilung feststeht, ist sie von der Regel unabhängig und verzerrt die Wirkung nicht.
-- **Gewinn:** die Varianz der Schätzung sinkt um den Faktor 1 − ρ², ρ = Korrelation von Kovariate und Ergebnis. Ohne dauerhafte
+  Kovariate vor der Zuteilung feststeht, ist sie von der Regel unabhängig und verzerrt die Wirkung höchstens wenig (bei
+  vielen Standorten verschwindend).
+- **Gewinn:** die Varianz der Schätzung sinkt auf etwa das (1 − ρ²)-Fache, ρ = Korrelation von Kovariate und Ergebnis. Ohne dauerhafte
   Unterschiede zwischen den Standorten ist ρ gleich null und es gibt nichts zu gewinnen.
 - **Die Falle:** misst man die Kovariate erst nach der Zuteilung (unter der zugeteilten Regel), enthält sie schon einen Teil
   der Wirkung, und CUPED zieht ihn mit ab.
@@ -159,7 +161,7 @@ c2[1].metric("Teststärke CUPED" if not aa else "Fehlalarm CUPED", C.fmt_pct(man
 c3 = st.columns(2)
 c3[0].metric("Verzerrung roh", C.fmt_pkt(many["raw"]["bias"], 2))
 c3[1].metric("Verzerrung CUPED", C.fmt_pkt(many["cuped"]["bias"], 2),
-             help="Mittlere Schätzung minus wahre Wirkung; sie muss bei einer gültigen Kovariate null sein.")
+             help="Mittlere Schätzung minus wahre Wirkung; bei gültiger Kovariate sollte sie nahe null sein (bei wenigen Standorten leicht zur Null verzerrt).")
 st.plotly_chart(build_distributions(many["raw"]["diffs"], many["cuped"]["diffs"], truth), width="stretch",
                 key=f"dist_{pop}_{z}_{n}_{l}_{mode}")
 
@@ -173,7 +175,7 @@ if mode == "gleichzeitig" and not aa:
 elif pop == "gleich":
     st.warning(
         f"**Die Standorte sind alle gleich, die Vorperiode sagt nichts voraus** (ρ = {C.fmt_num(many['rho'], 2)}). Die Varianz "
-        f"sinkt nicht ({C.fmt_num(many['var_ratio'], 2)}); CUPED schadet auch nicht, es bringt nur nichts."
+        f"sinkt nicht ({C.fmt_num(many['var_ratio'], 2)}); CUPED bringt nichts; bei genügend Standorten schadet es auch kaum."
     )
 elif not aa:
     eff = many["truth"]
@@ -183,7 +185,7 @@ elif not aa:
         f"Die Varianz der Schätzung sinkt auf das **{C.fmt_num(many['var_ratio'], 2)}-Fache** (1 − ρ² = "
         f"{C.fmt_num(1 - many['rho_sq'], 2)}). Die Teststärke steigt von {C.fmt_pct(many['raw']['reject'], 0)} auf "
         f"{C.fmt_pct(many['cuped']['reject'], 0)}. Für 80 % Teststärke braucht man mit CUPED etwa **{n_cu}** statt "
-        f"**{n_raw}** Standorte je Arm. Die Schätzung bleibt unverzerrt ({C.fmt_pkt(many['cuped']['bias'], 2)})."
+        f"**{n_raw}** Standorte je Arm. Verzerrung der Schätzung: {C.fmt_pkt(many['cuped']['bias'], 2)}."
     )
 else:
     st.info(f"Bei z = 1,0 ist die Fehlalarmrate roh {C.fmt_pct(many['raw']['reject'])} und mit CUPED "
@@ -211,11 +213,11 @@ st.markdown(
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
 | **Die Standorte sind dauerhaft verschieden** | Sonst ist die Vorperiode wertlos (ρ = 0) und CUPED bringt nichts. | (dieses Stück) |
-| **Die Kovariate steht vor der Zuteilung fest** | Eine Kovariate nach der Zuteilung nimmt Wirkung mit und bleibt in einem A/A-Test unsichtbar. | (dieses Stück) |
+| **Die Kovariate steht vor der Zuteilung fest** | Eine Kovariate, auf die die Regel wirkt, nimmt Wirkung mit; das bleibt in einem A/A-Test unsichtbar. | (dieses Stück) |
 | **Eine lineare Anpassung genügt** | Stärkere Zusammenhänge brauchen mehr als die Gerade; ein gelerntes Modell (CUPAC) schlug sie in der Vorab-Messreihe nicht. | (nicht Teil der Linie) |
 | **Ein Test, eine Kennzahl** | Mehrere Kennzahlen mit je eigener Kovariate vervielfachen die Tests. | Viele Kennzahlen: Mehrfachtests und Gewinnerfluch |
 | **Die Einheiten sind unabhängig** | Teilen sich Standorte Kundschaft oder Lager, braucht es andere Verfahren. | Interferenz und Switchback |
-| **Es gibt eine Vorperiode** | Neue Standorte haben keine; dann bleibt nur das Roh-Verfahren oder Wissen von ähnlichen Standorten. | Differenz-von-Differenzen und synthetische Kontrolle |
+| **Es gibt eine Vorperiode** | Neue Standorte haben keine; dann braucht es andere Vorab-Merkmale. | Differenz-von-Differenzen und synthetische Kontrolle |
 """
 )
 st.caption(
@@ -228,7 +230,7 @@ with st.expander("📐 Mathematische Formulierung"):
     st.markdown(
         r"""
 **CUPED (Deng, Xu, Kohavi, Walker 2013).** Mit Ergebnis $Y$, Kovariate $X$ vor der Zuteilung und
-$\theta = \operatorname{Cov}(X, Y)/\operatorname{Var}(X)$ ist $\tilde Y = Y - \theta\,(X - \bar X)$ unverzerrt für dieselbe
+$\theta = \operatorname{Cov}(X, Y)/\operatorname{Var}(X)$ ist $\tilde Y = Y - \theta\,(X - \bar X)$ bei bekanntem $\theta$ unverzerrt (mit geschätztem näherungsweise) für dieselbe
 Wirkung und hat die Varianz $\operatorname{Var}(Y)\,(1 - \rho^2)$ mit $\rho = \operatorname{Corr}(X, Y)$. Die Differenz der
 Mittelwerte von $\tilde Y$ in beiden Armen ist der CUPED-Schätzer.
 
@@ -237,7 +239,7 @@ $\theta(\bar X_B - \bar X_A)$ einen Teil der Wirkung ab: der Schätzer ist verze
 aussieht.
 
 **Standorte je Arm für die Teststärke $1-\beta$.** $n = (z_{1-\alpha/2} + z_{1-\beta})^2\, 2\sigma^2/\Delta^2$ mit
-$\sigma^2$ der Varianz der angepassten Ergebnisse; CUPED senkt $\sigma^2$ um den Faktor $1 - \rho^2$.
+$\sigma^2$ der Varianz der angepassten Ergebnisse; CUPED senkt $\sigma^2$ auf etwa das $(1 - \rho^2)$-Fache.
 
 **Vorperiode.** Das Mittel von $L$ Fenstern hat die Varianz $\sigma_s^2 + \sigma_\varepsilon^2/L$ aus Standort-Streuung und
 Fenster-Rauschen; $\rho$ wächst mit $L$ und sättigt bei $\sigma_s/\sqrt{\sigma_s^2 + \sigma_\varepsilon^2}$.

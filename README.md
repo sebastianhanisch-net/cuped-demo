@@ -24,11 +24,13 @@ scheitert es?
 - **Experiment:** n Standorte je Arm, ein Nachperioden-Fenster unter der zugeteilten Regel; Kovariate = Mittel von L
   Vorperioden-Fenstern (oder, als Falle, ein zweites Fenster unter der zugeteilten Regel).
 - **CUPED** (`cup_evaluation.analyze`): θ = Kovarianz / Varianz der Kovariate über beide Arme, Ergebnis − θ·(Kovariate − Mittel);
-  Welch-Test auf den angepassten Werten.
+  Welch-Test auf den angepassten Werten. Deng u. a. (2013) nennen dieses gemeinsame θ als einfachsten Weg; bei wenigen
+  Standorten zieht es die Schätzung etwas zur Null.
 
 ## Befunde (gemessen, keine Behauptungen)
 
-Alle Zahlen stehen in `tests/test_claims.py` (3 000 Experimente je Zelle, Fehler der Raten höchstens 0,9 Prozentpunkte).
+Die Zahlen der Tabelle stehen in `tests/test_claims.py` (3 000 Experimente je Zelle, soweit nicht anders genannt; Monte-Carlo-Fehler
+der Raten bei 3 000 Experimenten bis etwa ±2 Prozentpunkte).
 Sicherheitsfaktor 1,2, 50 Standorte je Arm, wenn nicht anders genannt.
 
 | Frage | Befund |
@@ -39,14 +41,14 @@ Sicherheitsfaktor 1,2, 50 Standorte je Arm, wenn nicht anders genannt.
 | Und bei sehr verschiedenen? | **0,85** mit einem Fenster, **0,745** mit vier, **0,745** mit sechs: der Gewinn **sättigt**. Die Vorhersage 1 − ρ² ist bei vier Fenstern **0,77** (ρ = **0,47**). |
 | Was heißt das für die Teststärke? | Bei sehr verschiedenen Standorten und vier Fenstern von **28,0 %** auf **33,9 %** (sechs Fenster: **35,7 %**); bei nur verschiedenen praktisch gleich (plus 0,7 Punkte). |
 | Wie viele Standorte spart das? | Für 80 % Teststärke bei sehr verschiedenen Standorten statt **207** etwa **155** je Arm; bei verschiedenen statt **131** etwa **121**. |
-| Bleibt die Schätzung unverzerrt? | **Ja:** Verzerrung unter 0,1 Prozentpunkte. |
-| Fehlalarmrate ohne Wirkung? | Roh **4,3 %**, mit CUPED **5,6 %** (50 Standorte je Arm): die geschätzte Steigung macht den Test bei kleinem n leicht liberal. |
+| Bleibt die Schätzung unverzerrt? | **Näherungsweise:** bei 50 Standorten je Arm Verzerrung unter 0,1 Prozentpunkten, bei 10 bis etwa 0,3 Punkte zur Null hin (Sicherheitsfaktor 1,8; 100 000 Experimente). |
+| Fehlalarmrate ohne Wirkung? | Roh wie mit CUPED rund **4,9 %** (sehr verschieden, 50 Standorte je Arm, 100 000 Experimente). |
 | Die Falle: Kovariate nach der Zuteilung? | Bei Faktor 1,4 (wahr **3,32 Punkte**) schätzt CUPED nur **1,96**: **41 %** der Wirkung gehen verloren, die Teststärke fällt von **74,4 %** (roh) auf **38,8 %**; mit Vorperiode steigt sie auf **84,3 %**. |
 | Fällt die Falle im A/A-Test auf? | **Nein.** Fehlalarmrate **5,0 %**, wie ohne Fehler. |
 
 ## Befunde und Korrekturen gegenüber dem Plan
 
-- **Die Vorperiode derselben Einheit ist bei unabhängigen Fenstern wertlos.** Die Vorab-Messreihe auf dem Terminal-Gate fand
+- **Ohne dauerhafte Unterschiede ist die Vorperiode wertlos.** Die Vorab-Messreihe auf dem Terminal-Gate fand
   ρ = 0 bei iid-Tagen; deshalb brauchte das Vehikel eine dauerhafte Standort-Eigenheit. Hier ist es die Abweichung der wahren
   Nachfrage-Streuung von der Planannahme.
 - **Die Plan-Erwartung „CUPAC (gelerntes Modell) gewinnt“ ist hier nicht gebaut.** In der Vorab-Messreihe schlug ein
@@ -54,8 +56,8 @@ Sicherheitsfaktor 1,2, 50 Standorte je Arm, wenn nicht anders genannt.
 - **Gegenüber gemeinsamen Zufallszahlen** ([output-analysis-demo](https://github.com/sebastian-hanisch/output-analysis-demo))
   ist der Gewinn begrenzt: dort bis zum Faktor 63 (Auslastung 50 %, 5 % schneller), weil beide Systeme dieselben
   Zufallsströme sehen; hier höchstens 1/(1 − ρ²), weil die Kovariate nur beobachtet ist. Dafür braucht CUPED keine Kontrolle über die Zufallsströme.
-- **Die Fehlalarmrate mit CUPED liegt bei 50 Standorten je Arm leicht über 5 %** (5,6 %), die Abdeckung bei 94,4 %. Auf
-  Normaldaten hält CUPED Niveau und Abdeckung (Orakel-Test). Ein Standardfehler, der die Schätzung von θ berücksichtigt, ist nicht gebaut.
+- **Niveau und Abdeckung halten bei 50 Standorten je Arm:** roh wie mit CUPED rund 4,9 % Fehlalarm und rund 95 % Abdeckung
+  (sehr verschieden, 100 000 Experimente). Ein Standardfehler, der die Schätzung von θ berücksichtigt, ist nicht gebaut.
 - **Der Default-Seed 16** zeigt einen Fall, in dem CUPED das Ergebnis knapp über die Schwelle hebt (p = 0,053 roh, 0,046 mit
   CUPED); wie typisch das ist, zeigt die Wiederholung (bei verschiedenen Standorten Teststärke 42,1 % roh gegen 42,8 % mit CUPED: der
   Unterschied ist klein).
@@ -65,7 +67,7 @@ Sicherheitsfaktor 1,2, 50 Standorte je Arm, wenn nicht anders genannt.
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
 | **Die Standorte sind dauerhaft verschieden** | Sonst ist die Vorperiode wertlos und CUPED bringt nichts. | (dieses Stück) |
-| **Die Kovariate steht vor der Zuteilung fest** | Eine Kovariate nach der Zuteilung nimmt Wirkung mit und fällt im A/A-Test nicht auf. | (dieses Stück) |
+| **Die Kovariate steht vor der Zuteilung fest** | Eine Kovariate, auf die die Regel wirkt, nimmt Wirkung mit; das fällt im A/A-Test nicht auf. | (dieses Stück) |
 | **Eine lineare Anpassung genügt** | Stärkere Zusammenhänge brauchen mehr als die Gerade. | (nicht Teil der Linie) |
 | **Ein Test, eine Kennzahl** | Mehrere Kennzahlen mit je eigener Kovariate vervielfachen die Tests. | Viele Kennzahlen: Mehrfachtests und Gewinnerfluch |
 | **Die Einheiten sind unabhängig** | Teilen sich Standorte Kundschaft oder Lager, braucht es andere Verfahren. | Interferenz und Switchback |
@@ -76,8 +78,8 @@ Lage, Kundenstruktur oder Personal.
 
 ## Bezug zu OR
 
-Jeder Pilotbetrieb hat Standorte, die vorher schon verschieden liefen. CUPED macht daraus einen Vorteil: das Wissen über den
-Zustand davor kostet nichts und spart Standorte und Wochen, solange man es vor der Zuteilung festhält.
+Laufen die Standorte eines Pilotbetriebs schon vorher dauerhaft verschieden und liegen die Daten vor, kann CUPED Standorte
+sparen, solange man das Wissen über den Zustand davor vor der Zuteilung festhält.
 
 ## Verwandte Demos im Portfolio
 
@@ -90,12 +92,13 @@ Zustand davor kostet nichts und spart Standorte und Wochen, solange man es vor d
 ## Verifikation
 
 - **CUPED** (`tests/test_cuped.py`, `tests/test_oracle_cuped.py`): von Hand an einer Mini-Instanz (θ = 2,2, Differenz 3,0 → 0,8);
-  gegen die Kleinste-Quadrate-Regression (Differenz der angepassten Mittel gleich dem Arm-Koeffizienten, auf 1e-10); Varianz-
+  gegen die Kleinste-Quadrate-Regression (mit θ innerhalb der Arme gleich dem Arm-Koeffizienten; der Schätzer der App mit
+  gemeinsamem θ ist dieser Koeffizient mal S / (S + n/2·Δx²), S Quadratsumme innerhalb der Arme; beides auf 1e-10); Varianz-
   verhältnis gegen 1 − ρ² auf korrelierten Normaldaten; Welch auf den angepassten Werten gegen scipy; Fehlalarm und Abdeckung
   auf Normaldaten.
 - **Vehikel:** Zweig-Test der Standort-Eigenheit (kleinere Dispersion, kleinerer Servicegrad); Mini-Instanz, Zufall und Test wie
   im ersten Stück.
-- **Befunde:** jede Zahl dieses READMEs in `tests/test_claims.py`.
+- **Befunde:** die Zahlen der Befundtabelle stehen in `tests/test_claims.py`.
 - **Presets, Oberfläche, Footer:** vollständig, Permalink eingerastet, AppTest-Rauchtest, Footer-Test.
 
 ## Dateistruktur
