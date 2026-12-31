@@ -5,6 +5,7 @@ Die Messreihen sind deterministisch (SplitMix64-Populationen und -Ziehungen); di
 import numpy as np
 import pytest
 
+import cup_constants as C
 import cup_evaluation as E
 
 REPS = 3000
@@ -106,3 +107,21 @@ def test_verschieden_power_difference_is_small(sites):
     s = E.summarize(sites, "verschieden", 1.2, 50, 4, "vorab", reps=REPS)
     assert pct(s["raw"]["reject"]) == pytest.approx(42.1, abs=2.0)
     assert pct(s["cuped"]["reject"]) == pytest.approx(42.8, abs=2.0)
+
+
+def test_values_shown_by_the_app_for_very_different_sites(sites):
+    """README: die App (1 000 Experimente) zeigt bei vier Fenstern Varianzverhältnis 0,77 und 159 statt 207 Standorte."""
+    s = E.summarize(sites, "sehr_verschieden", 1.2, 50, 4, "vorab", reps=C.LIVE_REPS)
+    assert s["var_ratio"] == pytest.approx(0.77, abs=0.005)
+    assert E.sites_needed(s["sd_y"], s["truth"]) == pytest.approx(207, abs=1)
+    assert E.sites_needed(s["sd_y"] * np.sqrt(s["var_ratio"]), s["truth"]) == pytest.approx(159, abs=1)
+
+
+def test_gain_of_the_pre_period_on_many_experiments(sites):
+    """README: bei 100 000 Experimenten 0,86, 0,76 und 0,73 (ein, vier, sechs Fenster) und 158 statt 208 Standorte."""
+    runs = {l: E.summarize(sites, "sehr_verschieden", 1.2, 50, l, "vorab", reps=100_000) for l in (1, 4, 6)}
+    for l, expected in ((1, 0.86), (4, 0.76), (6, 0.73)):
+        assert runs[l]["var_ratio"] == pytest.approx(expected, abs=0.006), l
+    s = runs[4]
+    assert E.sites_needed(s["sd_y"], s["truth"]) == pytest.approx(208, abs=1)
+    assert E.sites_needed(s["sd_y"] * np.sqrt(s["var_ratio"]), s["truth"]) == pytest.approx(158, abs=1)

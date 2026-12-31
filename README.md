@@ -30,7 +30,7 @@ scheitert es?
 ## Befunde (gemessen, keine Behauptungen)
 
 Die Zahlen der Tabelle stehen in `tests/test_claims.py` (3 000 Experimente je Zelle, soweit nicht anders genannt; Monte-Carlo-Fehler
-der Raten bei 3 000 Experimenten bis etwa ±2 Prozentpunkte).
+der Raten bei 3 000 Experimenten bis etwa ±2 Prozentpunkte). Die App rechnet mit 1 000 Experimenten, ihre Anzeigen weichen deshalb etwas ab.
 Sicherheitsfaktor 1,2, 50 Standorte je Arm, wenn nicht anders genannt.
 
 | Frage | Befund |
@@ -38,9 +38,9 @@ Sicherheitsfaktor 1,2, 50 Standorte je Arm, wenn nicht anders genannt.
 | Wie verschieden sind die Standorte? | Streuung des Standort-Mittels aus 8 Fenstern: **1,8**, **3,1** und **4,6 Prozentpunkte** (gleich, verschieden, sehr verschieden). Bei „gleich“ ist das reines Fenster-Rauschen. |
 | Hilft CUPED, wenn alle Standorte gleich sind? | **Nein.** Varianzverhältnis **0,99**; die Vorperiode sagt nichts voraus (ρ nahe null). |
 | Wie viel hilft es bei verschiedenen Standorten? | Varianz auf das **0,95-Fache** mit einem Vorperioden-Fenster, **0,91** mit sechs. |
-| Und bei sehr verschiedenen? | **0,85** mit einem Fenster, **0,745** mit vier, **0,745** mit sechs: der Gewinn **sättigt**. Die Vorhersage 1 − ρ² ist bei vier Fenstern **0,77** (ρ = **0,47**). |
+| Und bei sehr verschiedenen? | **0,85** mit einem Fenster, **0,745** mit vier und mit sechs; die App zeigt bei vier Fenstern **0,77**. Dass vier und sechs hier gleich sind, ist Zufall dieses Laufs: bei 100 000 Experimenten sind es **0,86**, **0,76** und **0,73** (ein, vier, sechs Fenster), der Zuwachs wird mit jedem Fenster kleiner. Die Vorhersage 1 − ρ² ist bei vier Fenstern **0,77** (ρ = **0,47**). |
 | Was heißt das für die Teststärke? | Bei sehr verschiedenen Standorten und vier Fenstern von **28,0 %** auf **33,9 %** (sechs Fenster: **35,7 %**); bei nur verschiedenen praktisch gleich (plus 0,7 Punkte). |
-| Wie viele Standorte spart das? | Für 80 % Teststärke bei sehr verschiedenen Standorten statt **207** etwa **155** je Arm; bei verschiedenen statt **131** etwa **121**. |
+| Wie viele Standorte spart das? | Für 80 % Teststärke bei sehr verschiedenen Standorten statt **207** etwa **155** je Arm (die App zeigt **159** statt 207, bei 100 000 Experimenten sind es **158** statt **208**); bei verschiedenen statt **131** etwa **121**. |
 | Bleibt die Schätzung unverzerrt? | **Näherungsweise:** bei 50 Standorten je Arm Verzerrung unter 0,1 Prozentpunkten, bei 10 bis etwa 0,3 Punkte zur Null hin (Sicherheitsfaktor 1,8; 100 000 Experimente). |
 | Fehlalarmrate ohne Wirkung? | Roh wie mit CUPED rund **4,9 %** (sehr verschieden, 50 Standorte je Arm, 100 000 Experimente). |
 | Die Falle: Kovariate nach der Zuteilung? | Bei Faktor 1,4 (wahr **3,32 Punkte**) schätzt CUPED nur **1,96**: **41 %** der Wirkung gehen verloren, die Teststärke fällt von **74,4 %** (roh) auf **38,8 %**; mit Vorperiode steigt sie auf **84,3 %**. |
